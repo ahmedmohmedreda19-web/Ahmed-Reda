@@ -72,9 +72,11 @@ const buildGuaranteeChartData = (rows: GuaranteeItem[], getName: (item: Guarante
 
 export const GuaranteesView: React.FC<GuaranteesViewProps> = ({ guarantees, onSelectItem, syncLabel, canExportExcel = true, canPrint = true }) => {
   const [activeTabMode, setActiveTabMode] = useState<'all' | 'analytics'>('all');
+  const [detailCategory, setDetailCategory] = useState<'all' | 'active' | 'expired' | 'pending' | null>(null);
   const [bankFilter, setBankFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [sectorFilter, setSectorFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   const banks = useMemo(() => {
@@ -89,10 +91,18 @@ export const GuaranteesView: React.FC<GuaranteesViewProps> = ({ guarantees, onSe
     return Array.from(s).sort();
   }, [guarantees]);
 
+  const sectors = useMemo<string[]>(() => {
+    const values = guarantees
+      .map(getGuaranteeSector)
+      .filter((sector): sector is string => Boolean(sector));
+    return Array.from(new Set<string>(values)).sort((a, b) => a.localeCompare(b, 'ar'));
+  }, [guarantees]);
+
   const filteredGuarantees = useMemo(() => {
     return guarantees.filter(g => {
       if (bankFilter !== 'all' && g.bank !== bankFilter) return false;
       if (typeFilter !== 'all' && g.type !== typeFilter) return false;
+      if (sectorFilter !== 'all' && getGuaranteeSector(g) !== sectorFilter) return false;
       if (statusFilter !== 'all' && (g.status || '') !== statusFilter) return false;
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
@@ -101,7 +111,7 @@ export const GuaranteesView: React.FC<GuaranteesViewProps> = ({ guarantees, onSe
       }
       return true;
     }).sort((a, b) => +b.amount - +a.amount); // sort by amount desc
-  }, [guarantees, bankFilter, typeFilter, statusFilter, searchQuery]);
+  }, [guarantees, bankFilter, typeFilter, sectorFilter, statusFilter, searchQuery]);
 
   const totals = useMemo(() => {
     let total = 0, activeAmt = 0, expiredAmt = 0, releasedAmt = 0, pendingAmt = 0;
@@ -127,7 +137,7 @@ export const GuaranteesView: React.FC<GuaranteesViewProps> = ({ guarantees, onSe
     expiredCount,
     releasedAmt,
     releasedCount,
-    pendingAmt,
+    pendingAmt: pendingAmount,
     pendingCount,
   } = totals as any;
 
@@ -210,7 +220,18 @@ export const GuaranteesView: React.FC<GuaranteesViewProps> = ({ guarantees, onSe
   };
 
   const resetFilters = () => {
-    setBankFilter('all'); setTypeFilter('all'); setStatusFilter('all'); setSearchQuery('');
+    setBankFilter('all'); setTypeFilter('all'); setSectorFilter('all'); setStatusFilter('all'); setSearchQuery('');
+  };
+
+  const openCategory = (category: 'all' | 'active' | 'expired' | 'pending') => {
+    setDetailCategory(category);
+    setBankFilter('all');
+    setTypeFilter('all');
+    setSectorFilter('all');
+    setSearchQuery('');
+    setStatusFilter(category === 'all' ? 'all' : category);
+    setActiveTabMode('all');
+    window.setTimeout(() => document.getElementById('guarantees-detail-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   };
 
   return (
@@ -253,7 +274,7 @@ export const GuaranteesView: React.FC<GuaranteesViewProps> = ({ guarantees, onSe
 
       {/* Quick Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div onClick={() => { setStatusFilter('all'); setBankFilter('all'); setTypeFilter('all'); setActiveTabMode('all'); }} className="panel cursor-pointer p-5 border border-[#24335a] bg-gradient-to-b from-[#172648]/80 to-[#101b33]/80">
+        <div onClick={() => openCategory('all')} className="panel cursor-pointer p-5 border border-[#24335a] bg-gradient-to-b from-[#172648]/80 to-[#101b33]/80">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-extrabold text-slate-400">إجمالي خطابات الضمان</span>
             <span className="p-2 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/20"><ShieldCheck className="w-5 h-5" /></span>
@@ -262,7 +283,7 @@ export const GuaranteesView: React.FC<GuaranteesViewProps> = ({ guarantees, onSe
           <div className="text-[11px] font-bold text-slate-400 mt-2">إجمالي السجلات: <span className="text-sky-300 font-extrabold">{totalCount}</span> خطاب</div>
         </div>
 
-        <div onClick={() => setStatusFilter('active')} className="panel p-5 border bg-gradient-to-b from-emerald-950/30 to-[#101b33]/80">
+        <div onClick={() => openCategory('active')} className="panel cursor-pointer p-5 border bg-gradient-to-b from-emerald-950/30 to-[#101b33]/80">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-extrabold text-emerald-300">الخطابات الـ Valid (سارية)</span>
             <span className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"><CheckCircle2 className="w-5 h-5" /></span>
@@ -271,7 +292,7 @@ export const GuaranteesView: React.FC<GuaranteesViewProps> = ({ guarantees, onSe
           <div className="text-[11px] font-bold text-slate-400 mt-2">سارية المفعول: <span className="text-emerald-300 font-extrabold">{activeCount}</span> خطاب</div>
         </div>
 
-        <div onClick={() => setStatusFilter('expired')} className="panel p-5 border bg-gradient-to-b from-rose-950/30 to-[#101b33]/80">
+        <div onClick={() => openCategory('expired')} className="panel cursor-pointer p-5 border bg-gradient-to-b from-rose-950/30 to-[#101b33]/80">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-extrabold text-rose-300">الـ Cancelled / Expired (منتهية)</span>
             <span className="p-2 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20"><XCircle className="w-5 h-5" /></span>
@@ -280,13 +301,13 @@ export const GuaranteesView: React.FC<GuaranteesViewProps> = ({ guarantees, onSe
           <div className="text-[11px] font-bold text-slate-400 mt-2">منتهية/تطلب تجديد: <span className="text-rose-300 font-extrabold">{expiredCount}</span> خطاب</div>
         </div>
 
-        <div className="panel p-5 border bg-gradient-to-b from-amber-950/30 to-[#101b33]/80">
+        <div onClick={() => openCategory('pending')} className="panel cursor-pointer p-5 border bg-gradient-to-b from-amber-950/30 to-[#101b33]/80">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-extrabold text-amber-300">مستردة / جاري الانتهاء منه</span>
+            <span className="text-xs font-extrabold text-amber-300">جاري الانتهاء منه</span>
             <span className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20"><Clock className="w-5 h-5" /></span>
           </div>
-          <div className="text-2xl font-black text-amber-300">{fmtN((releasedAmt||0)+(pendingAmt||0))} <span className="text-xs font-bold text-amber-400">EGP</span></div>
-          <div className="text-[11px] font-bold text-slate-400 mt-2">مفرجة: <span className="text-slate-300 font-bold">{releasedCount}</span> · جاري الانتهاء: <span className="text-amber-300 font-bold">{pendingCount}</span></div>
+          <div className="text-2xl font-black text-amber-300">{fmtN(pendingAmount || 0)} <span className="text-xs font-bold text-amber-400">EGP</span></div>
+          <div className="text-[11px] font-bold text-slate-400 mt-2">جاري الانتهاء: <span className="text-amber-300 font-bold">{pendingCount}</span> خطاب</div>
         </div>
       </div>
 
@@ -435,6 +456,11 @@ export const GuaranteesView: React.FC<GuaranteesViewProps> = ({ guarantees, onSe
               {guaranteeTypes.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
 
+            <select value={sectorFilter} onChange={e=>setSectorFilter(e.target.value)} className="px-3 py-2 rounded-xl text-xs font-extrabold bg-[#111a2e] border border-[#24335a] text-slate-200">
+              <option value="all">جميع القطاعات</option>
+              {sectors.map(sector => <option key={sector} value={sector}>{sector}</option>)}
+            </select>
+
             <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} className="px-3 py-2 rounded-xl text-xs font-extrabold bg-[#111a2e] border border-[#24335a] text-slate-200">
               <option value="all">جميع الحالات</option>
               <option value="active">ساري (Valid)</option>
@@ -443,13 +469,63 @@ export const GuaranteesView: React.FC<GuaranteesViewProps> = ({ guarantees, onSe
               <option value="pending">جاري الانتهاء منه / معلق</option>
             </select>
 
-            {(bankFilter !== 'all' || typeFilter !== 'all' || statusFilter !== 'all' || searchQuery) && (
+            {(bankFilter !== 'all' || typeFilter !== 'all' || sectorFilter !== 'all' || statusFilter !== 'all' || searchQuery) && (
               <button onClick={resetFilters} className="p-2 rounded-xl text-slate-400 bg-[#111a2e] border border-[#24335a]">
                 <RotateCcw className="w-4 h-4" />
               </button>
             )}
           </div>
         </div>
+
+        {detailCategory && (
+          <div id="guarantees-detail-table" className="panel border overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[#24335a]">
+              <div>
+                <h2 className="fd text-lg font-black text-amber-300">التفاصيل: {detailCategory === 'all' ? 'كل خطابات الضمان' : detailCategory === 'active' ? 'الخطابات القائمة' : detailCategory === 'expired' ? 'الخطابات المنتهية' : 'الخطابات الجاري الانتهاء منها'}</h2>
+                <p className="text-xs font-bold text-slate-400 mt-1">عدد النتائج: {filteredGuarantees.length}</p>
+              </div>
+              <button onClick={() => setDetailCategory(null)} className="px-3 py-2 rounded-xl text-xs font-extrabold text-slate-300 bg-[#152445] border border-[#33466e]">إخفاء التفاصيل</button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-right border-collapse min-w-[980px]">
+                <thead>
+                  <tr className="bg-[#132039] text-[#8fa2ce] text-xs font-extrabold border-b border-[#24335a]">
+                    <th className="p-3.5">م</th>
+                    <th className="p-3.5">رقم الخطاب</th>
+                    <th className="p-3.5">البنك</th>
+                    <th className="p-3.5">النوع</th>
+                    <th className="p-3.5">العميل / المستفيد</th>
+                    <th className="p-3.5">القطاع والمشروع</th>
+                    <th className="p-3.5">تاريخ الإصدار</th>
+                    <th className="p-3.5">تاريخ الانتهاء</th>
+                    <th className="p-3.5">القيمة (EGP)</th>
+                    <th className="p-3.5">الحالة</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#1b2a47] text-[13px] font-bold text-slate-200">
+                  {filteredGuarantees.length === 0 ? (
+                    <tr><td colSpan={10} className="p-8 text-center text-slate-400">لا توجد خطابات مطابقة للفلاتر الحالية.</td></tr>
+                  ) : filteredGuarantees.map((item, index) => (
+                    <tr key={item.id || index} onClick={() => onSelectItem(item)} className="hover:bg-[#152342] transition-colors cursor-pointer">
+                      <td className="p-3.5 text-slate-500">{index + 1}</td>
+                      <td className="p-3.5 font-mono font-extrabold text-amber-400">{item.guaranteeNo}</td>
+                      <td className="p-3.5">{item.bank}</td>
+                      <td className="p-3.5 text-sky-300">{item.type}</td>
+                      <td className="p-3.5 font-extrabold">{item.custName}</td>
+                      <td className="p-3.5 text-amber-200">{getGuaranteeSectorProject(item)}</td>
+                      <td className="p-3.5 text-slate-400 text-xs">{item.issueDate}</td>
+                      <td className="p-3.5 text-amber-200 text-xs">{item.expiryDate}</td>
+                      <td className="p-3.5 font-extrabold text-emerald-300">{fmtN(item.amount)}</td>
+                      <td className="p-3.5"><span className="px-2.5 py-1 rounded-full text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">{item.statusRaw || item.status}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="px-4 py-2.5 border-t border-[#1f2c4a] text-[11px] font-bold text-slate-500">{syncLabel}</div>
+          </div>
+        )}
 
       </div>
     </div>
