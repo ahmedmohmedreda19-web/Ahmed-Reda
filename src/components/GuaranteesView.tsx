@@ -229,7 +229,8 @@ export const GuaranteesView: React.FC<GuaranteesViewProps> = ({ guarantees, onSe
     setTypeFilter('all');
     setSectorFilter('all');
     setSearchQuery('');
-    setStatusFilter(category === 'all' ? 'all' : category);
+    // Cards open the complete detail list; filters remain the user's choice.
+    setStatusFilter('all');
     setActiveTabMode('all');
     window.setTimeout(() => document.getElementById('guarantees-detail-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   };
@@ -273,41 +274,39 @@ export const GuaranteesView: React.FC<GuaranteesViewProps> = ({ guarantees, onSe
       </div>
 
       {/* Quick Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div onClick={() => openCategory('all')} className="panel cursor-pointer p-5 border border-[#24335a] bg-gradient-to-b from-[#172648]/80 to-[#101b33]/80">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div onClick={() => openCategory('all')} className={`kpi panel p-4 cursor-pointer ${detailCategory === 'all' ? 'on on-all' : ''}`}>
+          <span className="kcheck bg-sky-400">✓</span>
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-extrabold text-slate-400">إجمالي خطابات الضمان</span>
-            <span className="p-2 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/20"><ShieldCheck className="w-5 h-5" /></span>
+            <span className="flex items-center gap-2 text-sky-300 text-[11.5px] font-extrabold"><ShieldCheck className="w-4 h-4" /> إجمالي خطابات الضمان</span>
           </div>
-          <div className="text-2xl font-black text-white">{fmtN(totalAmount || 0)} <span className="text-xs text-sky-400 font-bold">EGP</span></div>
-          <div className="text-[11px] font-bold text-slate-400 mt-2">إجمالي السجلات: <span className="text-sky-300 font-extrabold">{totalCount}</span> خطاب</div>
+          <div className="fd text-2.5xl font-extrabold mt-1 text-sky-200">{totalCount}</div>
+          <div className="text-[11px] text-slate-400 font-bold mt-1">المبلغ: <b className="text-slate-200">{fmtN(totalAmount || 0)}</b> EGP</div>
+          <span className="kbar bg-sky-400"></span>
         </div>
 
-        <div onClick={() => openCategory('active')} className="panel cursor-pointer p-5 border bg-gradient-to-b from-emerald-950/30 to-[#101b33]/80">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-extrabold text-emerald-300">الخطابات الـ Valid (سارية)</span>
-            <span className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"><CheckCircle2 className="w-5 h-5" /></span>
-          </div>
-          <div className="text-2xl font-black text-emerald-300">{fmtN(activeAmount || 0)} <span className="text-xs text-emerald-400 font-bold">EGP</span></div>
-          <div className="text-[11px] font-bold text-slate-400 mt-2">سارية المفعول: <span className="text-emerald-300 font-extrabold">{activeCount}</span> خطاب</div>
+        <div onClick={() => openCategory('active')} className={`kpi panel p-4 cursor-pointer ${detailCategory === 'active' ? 'on on-ok' : ''}`}>
+          <span className="kcheck bg-emerald-400">✓</span>
+          <div className="flex items-center gap-2 text-emerald-400 text-[11.5px] font-extrabold"><CheckCircle2 className="w-4 h-4" /> القائمة / السارية</div>
+          <div className="fd text-2.5xl font-extrabold mt-1 text-emerald-300">{activeCount}</div>
+          <div className="text-[11px] text-slate-400 font-bold mt-1">المبلغ: <b className="text-slate-200">{fmtN(activeAmount || 0)}</b> EGP</div>
+          <span className="kbar bg-emerald-400"></span>
         </div>
 
-        <div onClick={() => openCategory('expired')} className="panel cursor-pointer p-5 border bg-gradient-to-b from-rose-950/30 to-[#101b33]/80">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-extrabold text-rose-300">الـ Cancelled / Expired (منتهية)</span>
-            <span className="p-2 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20"><XCircle className="w-5 h-5" /></span>
-          </div>
-          <div className="text-2xl font-black text-rose-300">{fmtN(expiredAmount || 0)} <span className="text-xs text-rose-400 font-bold">EGP</span></div>
-          <div className="text-[11px] font-bold text-slate-400 mt-2">منتهية/تطلب تجديد: <span className="text-rose-300 font-extrabold">{expiredCount}</span> خطاب</div>
+        <div onClick={() => openCategory('expired')} className={`kpi panel p-4 cursor-pointer ${detailCategory === 'expired' ? 'on on-no' : ''}`}>
+          <span className="kcheck bg-rose-400">✓</span>
+          <div className="flex items-center gap-2 text-rose-400 text-[11.5px] font-extrabold"><XCircle className="w-4 h-4" /> المنتهية</div>
+          <div className="fd text-2.5xl font-extrabold mt-1 text-rose-300">{expiredCount}</div>
+          <div className="text-[11px] text-slate-400 font-bold mt-1">المبلغ: <b className="text-slate-200">{fmtN(expiredAmount || 0)}</b> EGP</div>
+          <span className="kbar bg-rose-400"></span>
         </div>
 
-        <div onClick={() => openCategory('pending')} className="panel cursor-pointer p-5 border bg-gradient-to-b from-amber-950/30 to-[#101b33]/80">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-extrabold text-amber-300">جاري الانتهاء منه</span>
-            <span className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20"><Clock className="w-5 h-5" /></span>
-          </div>
-          <div className="text-2xl font-black text-amber-300">{fmtN(pendingAmount || 0)} <span className="text-xs font-bold text-amber-400">EGP</span></div>
-          <div className="text-[11px] font-bold text-slate-400 mt-2">جاري الانتهاء: <span className="text-amber-300 font-bold">{pendingCount}</span> خطاب</div>
+        <div onClick={() => openCategory('pending')} className={`kpi panel p-4 cursor-pointer ${detailCategory === 'pending' ? 'on on-rv' : ''}`}>
+          <span className="kcheck bg-amber-400">✓</span>
+          <div className="flex items-center gap-2 text-amber-400 text-[11.5px] font-extrabold"><Clock className="w-4 h-4" /> جاري الانتهاء منه</div>
+          <div className="fd text-2.5xl font-extrabold mt-1 text-amber-300">{pendingCount}</div>
+          <div className="text-[11px] text-slate-400 font-bold mt-1">المبلغ: <b className="text-slate-200">{fmtN(pendingAmount || 0)}</b> EGP</div>
+          <span className="kbar bg-amber-400"></span>
         </div>
       </div>
 
@@ -481,8 +480,8 @@ export const GuaranteesView: React.FC<GuaranteesViewProps> = ({ guarantees, onSe
           <div id="guarantees-detail-table" className="panel border overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[#24335a]">
               <div>
-                <h2 className="fd text-lg font-black text-amber-300">التفاصيل: {detailCategory === 'all' ? 'كل خطابات الضمان' : detailCategory === 'active' ? 'الخطابات القائمة' : detailCategory === 'expired' ? 'الخطابات المنتهية' : 'الخطابات الجاري الانتهاء منها'}</h2>
-                <p className="text-xs font-bold text-slate-400 mt-1">عدد النتائج: {filteredGuarantees.length}</p>
+                <h2 className="fd text-lg font-black text-amber-300">التفاصيل: كل خطابات الضمان</h2>
+                <p className="text-xs font-bold text-slate-400 mt-1">عدد النتائج: {filteredGuarantees.length} · القيمة الإجمالية: <span className="text-emerald-300">{fmtN(totalAmount || 0)} EGP</span></p>
               </div>
               <button onClick={() => setDetailCategory(null)} className="px-3 py-2 rounded-xl text-xs font-extrabold text-slate-300 bg-[#152445] border border-[#33466e]">إخفاء التفاصيل</button>
             </div>
