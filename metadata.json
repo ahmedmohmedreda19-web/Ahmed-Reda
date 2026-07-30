@@ -1,0 +1,6 @@
+{
+  "name": "Ahmed Reda - إدارة الشيكات والبيانات",
+  "description": "نظام شيكات وبيانات لمتابعة الشيكات البنكية، شيكات الضد، والقسائم والبيلنج بلان مع المزامنة والتصدير.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
